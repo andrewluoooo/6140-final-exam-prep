@@ -64,7 +64,17 @@ Caveat noted: some texts define P*(x) as the reciprocal polynomial (x³+x²+1). 
 8. **LFSR FF count:** first reasoned from the number of terms instead of the degree.
 9. **Wording:** "subtract controlling from non-controlling" (the math was right; the phrasing was reversed).
 
-## Where we left off
+## Update 2026-12-10 (supersedes the section below)
+
+- Assessment paused. Gap analysis done; see `session_logs/2026-12-10.md`.
+- New subskills (unrated): 7 Parallel fault sim, 8 Concurrent fault sim, 9 Self-init sequences, 10 Path-delay tests, 11 OR bridge / distinguishing, plus LFSR extras, checkpoint faults, stuck-open, PODEM.
+- Now drilling **7 Parallel fault sim**. P1 passed (Z = I·S + Ī·V). P2 pending: HW3 circuit, abcde = 00110, give Ic/Sc/Zc and Ih/Sh/Zh.
+
+<details><summary>Tutor-only key for P2</summary>
+Bit order a1,b1,c0,h0,n1,k1,good. Ic=0010000, Sc=0000000, Zc=1101111. Ih=0001000, Sh=0000000, Zh=1100111 (h inherits c's 0 in bit 3, then h0 injected in bit 4).
+</details>
+
+## Where we left off (before 2026-12-10)
 
 The final mixed assessment had **just started**. Question F1 was asked but not yet answered:
 

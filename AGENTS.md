@@ -20,3 +20,15 @@ Whenever a question, explanation, or solution involves a circuit — gate-level 
 
 - Socratic mode, one question at a time, per `ece6140_session_progress.md`. Resume from that file.
 - Keep answers short and high-level.
+
+## Session logging (always)
+
+Keep a written record of every tutoring session in the repo.
+
+- **Transcript:** `session_logs/YYYY-MM-DD.md` (one file per day; append if it exists). After each exchange, append near-verbatim:
+  - the question asked (with a short note of which circuit/diagram it used),
+  - the user's answer, exactly as written,
+  - the verdict (correct / partial / wrong), the tutor's follow-up or correction,
+  - any insight or misconception surfaced, tagged `**Insight:**` or `**Misconception:**`.
+- **Progress file:** after any level change, new misconception, or at a natural stopping point, update `ece6140_session_progress.md` (skill map, misconceptions list, "Where we left off", tutor-only answer key for the pending question).
+- Write as you go — don't batch to the end of the session; a session can end abruptly.
