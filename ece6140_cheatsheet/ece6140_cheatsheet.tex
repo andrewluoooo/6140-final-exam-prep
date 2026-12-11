@@ -1,194 +1,193 @@
-\documentclass[8pt,landscape]{extarticle}
-\usepackage[letterpaper,margin=0.28in]{geometry}
+\documentclass[10pt,landscape]{extarticle}
+\usepackage[letterpaper,margin=0.25in]{geometry}
 \usepackage{amsmath,amssymb}
 \usepackage{multicol}
-\usepackage{enumitem}
 \usepackage{array}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
+\usepackage{fancyhdr}
 
-\setlist{nosep,leftmargin=1.1em,topsep=1pt}
+\makeatletter
+\renewcommand{\@listi}{\leftmargin1.1em\topsep1pt\parsep0pt\itemsep0pt\partopsep0pt}
+\let\@listI\@listi
+\makeatother
+\setlength{\leftmargini}{1.1em}
 \setlength{\parindent}{0pt}
 \setlength{\parskip}{1pt}
 \setlength{\columnsep}{14pt}
 \setlength{\columnseprule}{0.3pt}
 \setlength{\tabcolsep}{2.5pt}
-\pagestyle{empty}
+\pagestyle{fancy}\fancyhf{}\renewcommand{\headrulewidth}{0pt}
+\fancyfoot[R]{\scriptsize ECE 6140 \textperiodcentered\ p.\thepage}
+\setlength{\footskip}{10pt}
 
-\newcommand{\sect}[1]{\vspace{3pt}{\large\bfseries #1}\par\vspace{1pt}\hrule\vspace{2pt}}
+\newcommand{\sect}[1]{\vspace{2pt}{\large\bfseries #1}\par\vspace{1pt}\hrule\vspace{2pt}}
 \newcommand{\sub}[1]{\textbf{#1}\ }
-\newcommand{\sa}[2]{#1/#2}
+\newcommand{\Db}{\overline{D}}
 
 \begin{document}
 \begin{multicols*}{3}
 
-{\Large\bfseries ECE 6140 Final Cheat Sheet}\par\vspace{2pt}
+{\Large\bfseries ECE 6140 Final: Rules}\par\vspace{2pt}
 
 %=====================================================
-\sect{1. Deductive fault simulation}
-Simulate the fault-free circuit first, then push fault lists from inputs to outputs. A fault is \emph{detected} if it is in a primary output's list.
+\sect{1. Basics}
 \begin{itemize}
-  \item \sub{Line:} its own fault that flips its current value (line $=1 \Rightarrow x/0$; line $=0 \Rightarrow x/1$).
-  \item \sub{Fanout branch:} $L_{br} = L_{stem} \cup \{\text{branch fault}\}$.
-  \item \sub{Gate output:} gate rule $\cup$ \{output's own fault, if in the fault set\}.
-  \item \sub{Controlling values:} AND/NAND $=0$, OR/NOR $=1$; XOR has none.
+  \item Test for $f$: $Z \oplus Z_f = 1$. No solution $\Rightarrow$ redundant.
+  \item $x$ s-a-$v$: activate $x{=}\bar v$, propagate. Tests $=(x{=}\bar v)\cdot\frac{dZ}{dx}$, $\frac{dZ}{dx}=Z|_{x=0}\oplus Z|_{x=1}$.
+  \item Distinguish $f,g$: $Z_f \oplus Z_g = 1$.
+  \item Min test set: fault table; essential vectors first, then cover the rest.
+  \item Fault count $= 2\times$ lines; each fanout branch is a line.
+  \item Controlling value: AND/NAND $=0$, OR/NOR $=1$, XOR none.
+  \item Multiple faults can mask each other: a detectable fault plus another may be undetectable.
 \end{itemize}
+
+%=====================================================
+\sect{2. Deductive simulation}
+Good-simulate first. A line's own fault is the one that flips its value. Branch: $L_{br}=L_{stem}\cup\{\text{own}\}$. Output: rule $\cup$ \{own\}. Detected $=$ in a PO list.
+
 \begin{tabular}{@{}p{0.42\columnwidth}p{0.52\columnwidth}@{}}
 \hline
-\textbf{Inputs (good)} & \textbf{$L_{out}$} \\ \hline
-All non-controlling & $\bigcup$ all input lists \\
-Controlling set $C$, rest $N$ & $\left(\bigcap_{C} L\right) - \left(\bigcup_{N} L\right)$ \\
-XOR / XNOR & $(L_a \cup L_b) - (L_a \cap L_b)$ \\
+\textbf{Inputs} & \textbf{$L_{out}$} \\ \hline
+All non-controlling & $\bigcup$ all \\
+Controlling $C$, rest $N$ & $\bigcap_{C} L - \bigcup_{N} L$ \\
+XOR & $L_a \cup L_b - L_a \cap L_b$ \\
 NOT / BUF & $L_{in}$ \\ \hline
 \end{tabular}
 
-\sub{Example (acfe $=1101$):} $i=\text{NAND}(a,b)$, $g=\text{NOR}(d,f)$, $h=\text{AND}(g,e)$, $j=\text{XOR}(i,h)$; $b,d$ branch from $c$. Good: $b=d=1$, $i=g=h=j=0$.
+Feedback: iterate the equations until the lists repeat.
+
+%=====================================================
+\sect{3. Parallel simulation}
+One bit per circuit copy; last bit $=$ fault-free.
 \begin{itemize}
-  \item $L_a=\{a0\}$, $L_c=\{c0\}$, $L_f=\{f1\}$, $L_e=\{e0\}$
-  \item $L_b=\{b0,c0\}$, $L_d=\{c0,d0\}$
-  \item $L_i = L_a\cup L_b = \{a0,b0,c0\}$
-  \item $L_g = L_d - L_f = \{c0,d0\}$; $L_h = L_g - L_e = \{c0,d0\}$
-  \item $L_j = L_i \oplus L_h = \{a0,b0,d0\}$ $\Rightarrow$ detected. $c0$ masked (flips both XOR inputs).
+  \item $V$ $=$ PI value, or the bitwise gate of input $Z$'s.
+  \item $I$ $=$ \emph{where}: 1 in the bit of each fault on this line.
+  \item $S$ $=$ \emph{what}: the stuck value in those bits.
+  \item $\boxed{Z = I\cdot S + \bar I\cdot V}$
+  \item Branch: $V = Z_{stem}$.
+  \item Detected: PO bits $\ne$ the good bit.
 \end{itemize}
 
 %=====================================================
-\sect{2. Redundant faults \& checkpoints}
-\emph{Redundant} = no vector detects it: faulty function $\equiv$ good function. Any vector where they differ is a test.
-\begin{enumerate}
-  \item Write the output as a Boolean function and simplify. A variable that drops out flags that line.
-  \item For each suspect fault, substitute the stuck value and re-simplify. Same $\Rightarrow$ redundant; different $\Rightarrow$ detectable.
-  \item Equivalence classes find more redundant faults, but check the other faults on those lines by hand.
-\end{enumerate}
-\sub{Example (Fig.~2):} $f=\text{NAND}(b,d)$, $g=\text{AND}(c,f)$, $i=\text{OR}(g,h)$; $d$ and $e{\to}h$ branch from $a$.
-$i = c\,\overline{ab} + a = a + c$.
+\sect{4. Concurrent simulation}
+Each gate: good gate $+$ list of bad gates (one per fault).
 \begin{itemize}
-  \item Redundant: \textbf{$b/0$, $b/1$, $d/0$, $f/1$} ($b/0\equiv d/0\equiv f/1$).
-  \item $d/1$: $i=a+c\bar b \ne a+c$ (test $a{=}0,b{=}1,c{=}1$). $f/0$: $i=a$, detectable.
+  \item Local faults are always listed.
+  \item Other faults are listed only if they change an input of the gate (diverge).
+  \item Bad output $\ne$ good: the fault spreads to the fanout gates. Equal: it converges and stops.
+  \item Detected: a bad gate at a PO whose output $\ne$ good.
 \end{itemize}
-\sub{Checkpoint theorem:} checkpoints = primary inputs + fanout branches. Detecting all stuck-at faults on checkpoints detects all single stuck-at faults in a combinational circuit.
-
-%=====================================================
-\sect{3. Fault collapsing}
-Equivalence first, then dominance on what remains. \textbf{Drop the dominating fault} (more tests); keep the one with fewer.
-
-\begin{tabular}{@{}p{0.16\columnwidth}p{0.36\columnwidth}p{0.42\columnwidth}@{}}
+\begin{tabular}{@{}p{0.22\columnwidth}p{0.34\columnwidth}p{0.38\columnwidth}@{}}
 \hline
-\textbf{Gate} & \textbf{Equivalent} & \textbf{Dominance (drop)} \\ \hline
-AND  & all in/0 $\equiv$ out/0 & out/1 dom.\ in/1 $\to$ drop out/1 \\
-NAND & all in/0 $\equiv$ out/1 & out/0 dom.\ in/1 $\to$ drop out/0 \\
-OR   & all in/1 $\equiv$ out/1 & out/0 dom.\ in/0 $\to$ drop out/0 \\
-NOR  & all in/1 $\equiv$ out/0 & out/1 dom.\ in/0 $\to$ drop out/1 \\
-NOT  & in/0$\equiv$out/1, in/1$\equiv$out/0 & none \\
-XOR, stem vs.\ branch & none & none \\ \hline
-\end{tabular}
-\begin{itemize}
-  \item Controlling value at inputs $\Rightarrow$ equivalence; non-controlling $\Rightarrow$ dominance.
-  \item Classes that share a fault chain into one class with one representative.
-  \item Start count $= 2\times$ lines (each fanout branch counts as a line).
-\end{itemize}
-\sub{Example (Fig.~3):} $h=\text{NAND}(a,e)$, $g=\text{NOR}(f,c)$, $i=\text{NAND}(g,d)$, $j=\text{OR}(h,i)$; $e,f$ branch from $b$.
-\begin{itemize}
-  \item Classes $\{h1,a0,e0\}$, $\{g0,f1,c1\}$, $\{i1,g0,d0\}$, $\{j1,h1,i1\}$ chain into 9: $\{a0,e0,h1,f1,c1,g0,d0,i1,j1\}$.
-  \item \textbf{After equivalence: 12} = 1 rep $+$ $a1, b0, b1, c0, d1, e1,$ $f0, g1, h0, i0, j0$.
-  \item Dominance drops $h0, g1, i0, j0$.
-  \item \textbf{After dominance: 8} = $a1,b0,b1,c0,d1,e1,f0$ $+$ 1 rep.
-\end{itemize}
-
-%=====================================================
-\sect{4. Bridging faults}
-A bridge matters only when $p \ne q$; when $p=q$, nothing changes.
-
-\begin{tabular}{@{}p{0.2\columnwidth}p{0.18\columnwidth}p{0.54\columnwidth}@{}}
-\hline
-\textbf{Type} & \textbf{Wires} & \textbf{When $p\ne q$, acts like} \\ \hline
-AND & $p\cdot q$ & s-a-0 on the wire that should be 1 \\
-OR  & $p+q$     & s-a-1 on the wire that should be 0 \\ \hline
+\textbf{Method} & \textbf{Stores} & \textbf{Note} \\ \hline
+Deductive & fault list per line & one pass, set algebra \\
+Parallel & $w$-bit word per line & $w{-}1$ faults per pass \\
+Concurrent & bad gates per gate & diffs only \\ \hline
 \end{tabular}
 
-\sub{Finding ALL tests (AND bridge):}
-\begin{enumerate}
-  \item $p{=}1,q{=}0$: treat $p$ as s-a-0; list every vector that propagates it.
-  \item $p{=}0,q{=}1$: treat $q$ as s-a-0; list every vector that propagates it.
-  \item Answer = union. A case may give nothing if the other wire masks it.
-\end{enumerate}
-\sub{Example (Fig.~4):} $e=\text{NOR}(b,c)$, $f=\text{NAND}(e,d)$, $g=\text{OR}(a,f)$; AND bridge $a$--$d$.
-\begin{itemize}
-  \item $a{=}1,d{=}0$: $a\to0$, but $d{=}0$ forces $f{=}1 \Rightarrow g{=}1$. No test.
-  \item $a{=}0,d{=}1$: $d\to0$; need $e{=}1$ ($b{=}c{=}0$) so $f$ flips $0\to1$.
-  \item \textbf{Only test: $abcd = 0001$.}
-\end{itemize}
-Check: $Z=\text{OR}(x,y)$, AND bridge $x$--$y$ $\Rightarrow$ tests $10, 01$.
-
 %=====================================================
-\sect{5. LFSR signature analysis}
-Signature $= R(x)$, the remainder of $G(x) \div P(x)$ mod 2; $\deg R < \deg P$.
+\columnbreak
+\sect{5. Redundant faults}
 \begin{itemize}
-  \item \sub{Bits:} highest power on the left; missing power $=0$. $x^6{+}x^4{+}x{+}1 = 1010011$.
-  \item \sub{Mod 2:} add $=$ subtract $=$ XOR, no carries ($x+x=0$). $\times x$ = shift left, append 0.
-  \item \sub{Division:} line $P$ under the leftmost 1, XOR, repeat until shorter than $P$.
-\end{itemize}
-\begin{minipage}{\columnwidth}\begin{verbatim}
-  1010011   G = x^6+x^4+x+1
-^ 1011      x^3 * P
-  0001011
-^    1011   1 * P
-     0000   R = 0,  Q = x^3+1
-\end{verbatim}\end{minipage}\par
-Check: $G=x^5{+}x^2{+}1=100101$, $P=1011$ $\Rightarrow$ $R=x$ (010), $Q=x^2{+}1$. Verify $QP+R=G$.
-
-\sub{Drawing (internal-XOR divider):}
-\begin{itemize}
-  \item \#FFs $=\deg P$. For $x^3{+}x{+}1$: FF0($x^0$) $\to$ FF1($x^1$) $\to$ FF2($x^2$).
-  \item The last FF's output is the feedback line (the $x^n$ term).
-  \item XOR at FF$i$'s input for each $x^i$ ($i<n$) with coefficient 1. Data enters via the XOR at FF0.
-  \item $x^3{+}x{+}1$: XORs at FF0, FF1. $x^4{+}x^3{+}1$: 4 FFs, XORs at FF0, FF3.
-  \item After all bits shift in, the register holds $R(x)$.
-\end{itemize}
-\sub{Aliasing:} $G' = G + E$ gives the same signature $\iff$ $E(x)$ is a multiple of $P(x)$.
-\begin{itemize}
-  \item $E=P$: $G'=x^6{+}x^4{+}x^3$. \quad $E=xP$: $G'=x^6{+}x^2{+}1$.
-  \item A single-bit error $E=x^k$ never aliases.
-  \item Caution: some texts define $P^*(x)=x^nP(1/x)$ (reciprocal). For $x^3{+}x{+}1$ that's $x^3{+}x^2{+}1$. Check the course convention.
+  \item Simplify $Z$; a variable that drops out flags that line.
+  \item Substitute the stuck value. Same function $\Rightarrow$ redundant.
+  \item $A + \bar A B = A + B$.
+  \item Equivalent faults are redundant together; check the other value on that line separately.
 \end{itemize}
 
 %=====================================================
-\sect{6. Sequential test generation}
-Run a \emph{good} and a \emph{faulty} copy of the whole machine side by side, one clock per row, until $Z$ differs. A and B are flip-flops in one machine (state $AB$).
-\begin{enumerate}
-  \item Write the faulty equations (substitute the stuck value).
-  \item \sub{Excite:} drive the state so the faulted line would carry the opposite of its stuck value.
-  \item \sub{Store:} the error lands in a flip-flop.
-  \item \sub{Propagate:} clock until the difference reaches $Z$. That clock gives the minimal length.
-\end{enumerate}
-\sub{Example:} $A^+=A+B$, $B^+=A\oplus I$, $Z=B$, start $00$, $D(A)$ s-a-0. Faulty: $A=0$, $B^+=I$.
+\sect{6. Fault collapsing}
+Equivalence first, then dominance. \textbf{Drop the dominating fault.}
 
-\begin{tabular}{@{}cccc@{}}
+\begin{tabular}{@{}p{0.13\columnwidth}p{0.37\columnwidth}p{0.46\columnwidth}@{}}
 \hline
-Clk / $I$ & Good $AB$ & Faulty $AB$ & $Z$ g/f \\ \hline
-start & 00 & 00 & 0/0 \\
-1 / 1 & 01 & 01 & 1/1 \\
-2 / X & 1X & 0X & same \\
-3 / X & $1,\,B{=}1{\oplus}I$ & $0,\,B{=}I$ & differ \\ \hline
+\textbf{Gate} & \textbf{Equivalent} & \textbf{Drop (dominates)} \\ \hline
+AND  & in/0 $\equiv$ out/0 & out/1 \\
+NAND & in/0 $\equiv$ out/1 & out/0 \\
+OR   & in/1 $\equiv$ out/1 & out/0 \\
+NOR  & in/1 $\equiv$ out/0 & out/1 \\
+NOT  & in/$v \equiv$ out/$\bar v$ & -- \\
+XOR  & -- & -- \\ \hline
 \end{tabular}
 \begin{itemize}
-  \item \textbf{Minimal: $1, X, X$ (length 3).} Clk 1 sets $B{=}1$; clk 2 flips good $A$; clk 3 moves it into $B=Z$.
-  \item Length 2 fails: only $A$ differs, and $Z=B$ doesn't show it yet.
+  \item Stem vs.\ branch: nothing collapses.
+  \item Classes sharing a fault merge into one.
+  \item \sub{Checkpoints} $=$ PIs $+$ fanout branches. Detecting all checkpoint faults detects all single stuck-at faults. Start with $2\times$ checkpoints, then collapse. Through a NOT, $x/v$ on one side $\equiv$ $\bar v$ on the other.
 \end{itemize}
-Check: $A^+=I$, $B^+=A\oplus B$, $Z=B$, start 00, $D(B)$ s-a-0 $\Rightarrow$ $1, X$; $Z$ differs after clk 2.
 
 %=====================================================
-\sect{7. Traps}
+\sect{7. PODEM / D-algorithm}
+$D=1/0$, $\Db=0/1$ (good/faulty). AND$(D,\Db)=0$, OR$(D,\Db)=1$.
 \begin{itemize}
-  \item XOR lists: symmetric difference, not union.
-  \item Several controlling inputs: intersect, don't union.
-  \item Dominance: the output fault dominates; drop the dominating one.
-  \item Equivalence covers specific faults, not whole lines ($d/0$ redundant says nothing about $d/1$).
-  \item A branch inherits the stem's list; never collapse stem into branch.
-  \item ``Redundant'' vs.\ ``detectable'': give the list asked for.
-  \item Reread each gate type: NOR$(1,0)=0$.
-  \item Mod 2: align columns, XOR bit by bit, no 2s.
-  \item LFSR stages start at FF0: degree $n$ $\Rightarrow$ FF0..FF$(n{-}1)$.
-  \item Sequential: a state difference isn't detection; clock until $Z$ differs.
+  \item D-frontier: $D$ on an input, X on the output.
+  \item Objective: activate the fault ($\bar v$), else set a D-frontier side input to non-controlling.
+  \item Backtrace to a PI (invert at inverting gates), imply.
+  \item Fail $\Rightarrow$ flip the last PI; both fail $\Rightarrow$ backtrack. Exhausted $\Rightarrow$ redundant.
+  \item 3-valued pessimism: $X+\bar X$ gives X, not 1.
+\end{itemize}
+
+%=====================================================
+\sect{8. Bridging}
+No effect when $p=q$.
+\begin{itemize}
+  \item AND bridge: the wire that should be 1 acts s-a-0.
+  \item OR bridge: the wire that should be 0 acts s-a-1.
+  \item All tests: case $p{=}1,q{=}0$ $\cup$ case $p{=}0,q{=}1$; propagate the faulty wire. The other wire keeps its value and may mask.
+  \item Bridge vs.\ stuck-at: $Z_{br}\ne Z_{sa}$.
+  \item Feedback bridge can latch or oscillate.
+\end{itemize}
+
+%=====================================================
+\sect{9. CMOS stuck-open}
+The output floats and keeps its old value $\Rightarrow$ two patterns.
+\begin{itemize}
+  \item nMOS open: $V_1$ sets $F{=}1$; $V_2$ turns on a pull-down path through \emph{only} that transistor.
+  \item pMOS open: $V_1$ sets $F{=}0$; $V_2$ turns on a pull-up path through only it.
+\end{itemize}
+
+%=====================================================
+\sect{10. Path delay}
+$V_1$ sets the start value; $V_2$ launches the transition. It flips at inverting gates.
+\begin{itemize}
+  \item On-path c$\to$nc: side inputs non-controlling, \textbf{steady} in $V_1,V_2$.
+  \item On-path nc$\to$c: side inputs non-controlling in $V_2$.
+  \item Course solutions also accept side inputs that change but are non-controlling in $V_2$.
+  \item Holding side inputs steady always works.
+\end{itemize}
+
+%=====================================================
+\sect{11. Sequential}
+Unroll one time frame per clock; run good and faulty machines side by side.
+\begin{itemize}
+  \item Excite $\to$ store in a flip-flop $\to$ propagate to $Z$.
+  \item Detected only when both $Z$'s are known and differ.
+  \item Unknown start (all X): first apply inputs that force flip-flops to known values (a controlling input into the next-state logic).
+  \item The faulty machine must initialize too; otherwise there may be no self-initializing test.
+\end{itemize}
+
+%=====================================================
+\sect{12. LFSR}
+\begin{itemize}
+  \item Signature $= R(x) = G(x) \bmod P^*(x)$, mod 2.
+  \item $P^*$ is read off the taps: an XOR into FF$i$ gives $x^{i-1}$; the feedback gives $x^n$. $P(x)$ $=$ reversed coefficients.
+  \item \#FFs $=n=\deg P$. FF$i$ holds the coefficient of $x^{i-1}$ in $R$.
+  \item Highest power enters first.
+  \item FF1$^+ =$ in $\oplus$ FF$n$; FF$i^+ =$ FF$(i{-}1)\oplus$ tap$_i\cdot$FF$n$.
+  \item Mod 2: XOR, no carries.
+  \item $E = G\oplus G'$. Undetected iff $P^* \mid E$. A single-bit error is always detected.
+  \item Aliasing ($m=\deg G$): $\frac{2^{m-n}-1}{2^m-1}$ (HW5) or $\frac{2^{m-n}-1}{2^m}$ (Test 3); $\approx 2^{-n}$.
+\end{itemize}
+
+%=====================================================
+\sect{13. Traps}
+\begin{itemize}
+  \item Reread gates: OR $\ne$ XOR, NOR $\ne$ NAND.
+  \item $I$ $=$ where, $S$ $=$ what; $Z$ is after injection.
+  \item Masking: another input is at the controlling value.
+  \item XOR list: symmetric difference. Several controlling inputs: intersect.
+  \item Drop the dominating fault.
+  \item X is not detection.
 \end{itemize}
 
 \end{multicols*}

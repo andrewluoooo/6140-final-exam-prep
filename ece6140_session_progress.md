@@ -68,10 +68,27 @@ Caveat noted: some texts define P*(x) as the reciprocal polynomial (x³+x²+1). 
 
 - Assessment paused. Gap analysis done; see `session_logs/2026-12-10.md`.
 - New subskills (unrated): 7 Parallel fault sim, 8 Concurrent fault sim, 9 Self-init sequences, 10 Path-delay tests, 11 OR bridge / distinguishing, plus LFSR extras, checkpoint faults, stuck-open, PODEM.
-- Now drilling **7 Parallel fault sim**. P1 passed (Z = I·S + Ī·V). P2 pending: HW3 circuit, abcde = 00110, give Ic/Sc/Zc and Ih/Sh/Zh.
+- **7 Parallel fault sim: 3/5** — finished HW3 Prob 1 (no faults detected). Marked passed at the user's request; re-test on an unseen circuit (Final 2021 P1). Issues: thought S marked where the fault goes (that's I), misread OR as XOR and NOR as NAND (misconception #6 recurring), skipped the masking reasoning.
+- Cheat sheet is now a lean, rules-only page (no examples). Claude Doc version not updated.
+- **8 Concurrent fault sim: 3/5.** Taught from scratch on a 2-gate circuit; all three rules stated with prompting. Test 1 P5 done (no faults detected) with nudges; user moved on.
+- **PODEM / D-alg: 3/5.** Did P-2 (g=NAND(a,b), h=NOT(c), z=AND(g,h), g s-a-0 → test 0X0) mostly on own. Low exam priority.
+- **9 Self-init sequences: 2/5.** Has the core idea (force flip-flops known), but used the next-state value of B inside the same clock (timing error). Answer given: Test 3 P3 → I = 0,0,1. Re-test later.
+- **11 OR bridges: 3/5.** Case split correct unprompted; rest given (test 1110). Now on **12 LFSR extras** (Test 3 P2). L1 pending: read P*(x). Key: P* = 1+x+x^4+x^6, P = 1+x^2+x^5+x^6; signature for G = 1+x+x^3+x^6+x^8+x^9+x^10 is R = x^4+x^2+x → FF1..6 = 0,1,1,0,1,0.
 
-<details><summary>Tutor-only key for P2</summary>
-Bit order a1,b1,c0,h0,n1,k1,good. Ic=0010000, Sc=0000000, Zc=1101111. Ih=0001000, Sh=0000000, Zh=1100111 (h inherits c's 0 in bit 3, then h0 injected in bit 4).
+<details><summary>Tutor-only key for B1</summary>
+Case a=0,d=1: a → 1 (acts a s-a-1), but d=1 forces g=0 → F=0 both ways, so no test. Case a=1,d=0: d → 1 (acts d s-a-1) → g=0; need good g=1 → e=0 → b=c=1. Good F=1, faulty F=0. Only test abcd = 1110.
+</details>
+
+<details><summary>Tutor-only key for S1</summary>
+With all FFs = X, Z is X until the state is known, and X never counts as detection. First apply inputs that force the FFs to known values in both the good and faulty machines (controlling values into the next-state logic), then excite and propagate. Test 3 P3: I = 0,0,1 for Z s-a-0.
+</details>
+
+<details><summary>Tutor-only key for f s-a-1</summary>
+Objective f=0 → backtrace b=1 (f still X) → objective f=0 → c=1 → f=D̄, e=ā, g=d̄, D-frontier {h}. Objective e=0 → a=1; objective g=0 → d=1 → h=D̄. Test abcd=1111.
+</details>
+
+<details><summary>Tutor-only key for C6 (Test 1 P5)</summary>
+Good: A=0,B=0,C=1,D=F=G=1,E=0; H=1, I=1, J=0, K=0, L=0. H list: C0 (0,1→0), C1 (1,1→1), F1 (1,1→1), D0 (1,0→0). I list: G1 (1,0→1), E0 (1,0→1), E1 (1,1→0), D0 (0,0→1). J: A0 (0,0→0), B0 (0,0→0), A1 (1,0→1). K: C0 (0,1→0), D0 (0,1→0), E1 (1,0→0). L: A1 (1,0→0). No faults detected.
 </details>
 
 ## Where we left off (before 2026-12-10)
